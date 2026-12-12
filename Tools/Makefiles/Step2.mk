@@ -1603,8 +1603,14 @@ $(TARGET_A): $(OBJS_NON_CORE)
 
 $(TARGET_ELF): $(TARGET_CORE_A) $(TARGET_A)
 ifneq ($(COMMAND_LINK),)
-	$(call SHOW,"5.3-LINK",$@,.)
 
+    ifneq ($(COMMAND_BEFORE_LINK),)
+		$(call SHOW,"5.3-LINK",link_libs.txt,.)
+		$(QUIET_BUILD)$(COMMAND_BEFORE_LINK)
+
+    endif # COMMAND_BEFORE_LINK
+
+	$(call SHOW,"5.3-LINK",$@,.)
 	$(QUIET_BUILD)$(COMMAND_LINK)
 
 else
@@ -1826,21 +1832,21 @@ ifeq ($(BOOL_SELECT_BOARD),1)
             # MAX_FLASH_BYTES = 'bytes (of a '$(MAX_FLASH_SIZE)' byte maximum)'
             MAX_FLASH_BYTES = 'bytes used ('$(shell echo "scale=1; (100.0* $(shell $(FLASH_SIZE)))/$(MAX_FLASH_SIZE)" | bc)'% of '$(MAX_FLASH_SIZE)' maximum), '$(shell echo "$(MAX_FLASH_SIZE) - $(shell $(FLASH_SIZE))"|bc) 'bytes free ('$(shell echo "scale=1; 100-(100.0* $(shell $(FLASH_SIZE)))/$(MAX_FLASH_SIZE)"|bc)'%)'
         else
-            MAX_FLASH_BYTES = bytes used
+            MAX_FLASH_BYTES = "bytes used"
         endif # MAX_FLASH_BYTES
 
         ifneq ($(MAX_RAM_SIZE),)
             # MAX_RAM_BYTES = 'bytes (of a '$(MAX_RAM_SIZE)' byte maximum)'
             MAX_RAM_BYTES = 'bytes used ('$(shell echo "scale=1; (100.0* $(shell $(RAM_SIZE)))/$(MAX_RAM_SIZE)" | bc)'% of '$(MAX_RAM_SIZE)' maximum), '$(shell echo "$(MAX_RAM_SIZE) - $(shell $(RAM_SIZE))"|bc) 'bytes free ('$(shell echo "scale=1; 100-(100.0* $(shell $(RAM_SIZE)))/$(MAX_RAM_SIZE)"|bc)'%)'
         else
-            MAX_RAM_BYTES = bytes used
+            MAX_RAM_BYTES = "bytes used"
         endif # MAX_RAM_BYTES
 
         ifneq ($(MAX_RAM_SIZE),)
             # MAX_RAM_BYTES = 'bytes (of a '$(MAX_RAM_SIZE)' byte maximum)'
             MAX_ARDUINO_RAM_BYTES = 'bytes used ('$(shell echo "scale=1; (100.0* $(shell $(ARDUINO_RAM_SIZE)))/$(MAX_RAM_SIZE)" | bc)'% of '$(MAX_RAM_SIZE)' maximum), '$(shell echo "$(MAX_RAM_SIZE) - $(shell $(ARDUINO_RAM_SIZE))"|bc) 'bytes free ('$(shell echo "scale=1; 100-(100.0* $(shell $(ARDUINO_RAM_SIZE)))/$(MAX_RAM_SIZE)"|bc)'%)' '(heap and stack excluded)'
         else
-            MAX_ARDUINO_RAM_BYTES = bytes used (heap and stack excluded)
+            MAX_ARDUINO_RAM_BYTES = "bytes used (heap and stack excluded)"
         endif # MAX_RAM_BYTES
 
     endif # COMMAND_SIZE
@@ -1913,7 +1919,26 @@ compile: message_compile $(OBJDIR) $(TARGET_HEXBIN_1) $(TARGET_HEXBIN_2) size
 	@echo "  " >> $(READ_ME_FILE)
 	@echo "### Size" >> $(READ_ME_FILE)
 
-    ifeq ($(COMMAND_SIZE),)
+    ifeq ($(MAKEFILE_NAME),Teensy)
+
+		@echo '---- Size ----'
+		@echo 'Estimated Flash  ' $(shell $(FLASH_SIZE)) $(MAX_FLASH_BYTES);
+		@echo 'Estimated SRAM   ' $(shell $(RAM_SIZE)) $(MAX_RAM_BYTES);
+
+		@echo 'Folder           ' $(OBJDIR) 
+
+		$(QUIET_SUMMARY)echo "# Project $(PROJECT_NAME_AS_IDENTIFIER)" > $(READ_ME_NAME)
+
+		@echo "  " >> $(READ_ME_FILE)
+		@echo '**Estimated Flash**   '$(shell $(FLASH_SIZE)) $(MAX_FLASH_BYTES) >> $(READ_ME_FILE)
+		@echo "  " >> $(READ_ME_FILE)
+		@echo '**Estimated SRAM**    '$(shell $(RAM_SIZE)) $(MAX_RAM_BYTES) >> $(READ_ME_FILE)
+		@echo "  " >> $(READ_ME_FILE)
+
+		$(QUIET_SUMMARY)cat $(READ_ME_FILE) >> $(READ_ME_NAME)
+		$(QUIET_SUMMARY)echo "  " >> $(READ_ME_NAME)
+
+    else ifeq ($(COMMAND_SIZE),)
 
 		@echo '---- Size ----'
 		@echo 'Estimated Flash  ' $(shell $(FLASH_SIZE)) $(MAX_FLASH_BYTES);

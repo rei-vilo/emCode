@@ -6,7 +6,7 @@
 # Copyright © Rei Vilo, 2010-2026
 # All rights reserved
 #
-# Last update: 19 Oct 2026 release 14.8.22
+# Last update: 20 Nov 2026 release 14.8.28
 #
 
 # On Linux, install pyserial with
@@ -582,8 +582,11 @@ FLAGS_LD += -Wl,-Map,$(BUILDS_PATH)/$(BINARY_SPECIFIC_NAME).map
 # compiler.c.elf.libs
 WORK_9a = $(call PARSE_FILE,compiler,c.elf.libs=,$(HARDWARE_PATH)/platform.txt)
 WORK_9b = $(shell echo '$(WORK_9a)' | sed 's:{compiler.sdk.path}:$(SDK_PATH):g')
+WORK_9c = $(shell echo '$(WORK_9b)' | sed 's:{build.path}:$(BUILDS_PATH):g')
+WORK_9d = $(shell echo '$(WORK_9c)' | sed 's:{build.project_name}:$(BINARY_SPECIFIC_NAME):g')
+WORK_9e = $(shell echo '$(WORK_9d)' | sed 's:{build.memory_type}:$(BUILD_MEMORY_TYPE):g')
 
-FLAGS_L = $(WORK_9b)
+FLAGS_L = $(WORK_9e)
 
 # Specific FLAGS_OBJCOPY for objcopy only
 # objcopy uses FLAGS_OBJCOPY only
@@ -757,9 +760,8 @@ MESSAGE_BEFORE = "Partitions and bootloader"
 TARGET_HEXBIN_1 = $(TARGET_BIN)
 # TARGET_BIN1 = $(BUILDS_PATH)/$(BINARY_SPECIFIC_NAME).bin1
 
-
-$(info > FLAGS_ALL $(FLAGS_ALL))
-$(info > FLAGS_C $(FLAGS_C))
+# $(info > FLAGS_ALL $(FLAGS_ALL))
+# $(info > FLAGS_C $(FLAGS_C))
 
 # Commands
 # ----------------------------------
@@ -767,6 +769,10 @@ $(info > FLAGS_C $(FLAGS_C))
 #
 ## COMMAND_LINK = $(CXX) $(FLAGS_LD) $(OUT_PREPOSITION)$@ -Wl,--start-group $(LOCAL_OBJS) $(LOCAL_ARCHIVES) $(USER_ARCHIVES) $(TARGET_A) $(FLAGS_L) -Wl,--end-group -Wl,-EL
 COMMAND_LINK = $(CXX) $(FLAGS_LD) $(OUT_PREPOSITION)$@ -Wl,--start-group $(LOCAL_OBJS) $(LOCAL_ARCHIVES) $(USER_ARCHIVES) $(TARGET_A) $(TARGET_CORE_A) $(FLAGS_L) -Wl,--end-group -Wl,-EL
+
+
+# recipe.hooks.linking.prelink.1.pattern={tools.configure_link_libs.cmd} "{build.path}" "{compiler.sdk.path}"
+COMMAND_BEFORE_LINK = bash $(HARDWARE_PATH)/tools/configure_link_libs.sh $(BUILDS_PATH) $(SDK_PATH) ;
 
 # Copy command
 #

@@ -30,8 +30,14 @@
 ///
 /// @brief LED pin
 ///
-// #define LED_BUILTIN 2
+#if defined(LED_BUILTIN)
 #define myLED LED_BUILTIN
+#elif defined(RED_LED)
+#define myLED RED_LED
+#else
+#warning Enter LED pin manually
+#define myLED 13
+#endif // myLED
 
 ///
 /// @brief Setup

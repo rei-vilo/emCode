@@ -19,12 +19,7 @@
                 "isDefault": true
             },
             "detail": "Build with makefile",
-            "problemMatcher": [
-                {
-                    "base": "$gcc",
-                    "fileLocation": "absolute"
-                }
-            ]
+            "problemMatcher": ["$gcc"]
         },
         {
             "label": "Fast",
@@ -39,12 +34,7 @@
                 "isDefault": true
             },
             "detail": "Fast with makefile",
-            "problemMatcher": [
-                {
-                    "base": "$gcc",
-                    "fileLocation": "absolute"
-                }
-            ]
+            "problemMatcher": ["$gcc"]
         },
         {
             "label": "Make",
@@ -59,12 +49,7 @@
                 "isDefault": false
             },
             "detail": "Make with makefile",
-            "problemMatcher": [
-                {
-                    "base": "$gcc",
-                    "fileLocation": "absolute"
-                }
-            ]
+            "problemMatcher": ["$gcc"]
         },
         {
             "label": "Upload",
@@ -148,12 +133,7 @@
                 "isDefault": false
             },
             "detail": "Core with makefile",
-            "problemMatcher": [
-                {
-                    "base": "$gcc",
-                    "fileLocation": "absolute"
-                }
-            ]
+            "problemMatcher": ["$gcc"]
         }
     ]
 }

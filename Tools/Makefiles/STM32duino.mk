@@ -6,7 +6,7 @@
 # Copyright © Rei Vilo, 2010-2026
 # All rights reserved
 #
-# Last update: 19 Sep 2026 release 14.8.16
+# Last update: 16 Nov 2026 release 14.8.25
 #
 
 ifeq ($(MAKEFILE_NAME),)
@@ -216,6 +216,7 @@ INCLUDE_PATH += $(CURRENT_DIR)
 INCLUDE_PATH += $(HARDWARE_PATH)/cores/arduino/avr
 INCLUDE_PATH += $(HARDWARE_PATH)/cores/arduino/stm32
 INCLUDE_PATH += $(HARDWARE_PATH)/cores/arduino/api/deprecated
+INCLUDE_PATH += $(HARDWARE_PATH)/cores/arduino/api/deprecated-avr-comp
 INCLUDE_PATH += $(HARDWARE_PATH)/libraries/SrcWrapper/inc
 INCLUDE_PATH += $(HARDWARE_PATH)/libraries/SrcWrapper/inc/LL
 INCLUDE_PATH += $(SYSTEM_LIB_PATH)/Drivers/$(BUILD_SERIES)_HAL_Driver/Inc

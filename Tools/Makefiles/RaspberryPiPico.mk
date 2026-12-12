@@ -8,7 +8,7 @@
 #
 # Created: 04 Sep 2021 release 11.15.0
 #
-# Last update: 24 Oct 2026 release 14.8.24
+# Last update: 08 Dec 2026 release 14.8.29
 #
 
 # RP2040 Pico for Arduino
@@ -71,6 +71,8 @@ VARIANT_PATH = $(HARDWARE_PATH)/variants/$(VARIANT)
 VARIANT_CPP_SRCS = $(wildcard $(VARIANT_PATH)/*.cpp) # $(VARIANT_PATH)/*/*.cpp
 VARIANT_OBJ_FILES = $(VARIANT_CPP_SRCS:.cpp=.cpp.o)
 VARIANT_OBJS = $(patsubst $(HARDWARE_PATH)/%,$(OBJDIR)/%,$(VARIANT_OBJ_FILES))
+
+PLATFORM_TXT = $(HARDWARE_PATH)/platform.txt
 
 # Generate main.cpp
 # ----------------------------------
@@ -259,16 +261,16 @@ F_CPU = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.f_cpu)
 # At the very beginning of the build commands
 #
 USB_PRODUCT := $(call PARSE_BOARD,$(BOARD_TAG),build.usb_product)
-USB_VENDOR := $(call PARSE_BOARD,$(BOARD_TAG),build.usb_manufacturer)
+USB_MANUFACTURER := $(call PARSE_BOARD,$(BOARD_TAG),build.usb_manufacturer)
 
-ifeq ($(USB_VENDOR),)
-    USB_VENDOR = "Arduino"
-endif # USB_VENDOR
+ifeq ($(USB_MANUFACTURER),)
+    USB_MANUFACTURER = "Arduino"
+endif # USB_MANUFACTURER
 
 # $(info >>> USB_PRODUCT <$(USB_PRODUCT)>)
-# $(info >>> USB_VENDOR <$(USB_VENDOR)>)
+# $(info >>> USB_MANUFACTURER <$(USB_MANUFACTURER)>)
 
-FLAGS_USB_FIRST += -DUSB_MANUFACTURER='$(USB_VENDOR)'
+FLAGS_USB_FIRST += -DUSB_MANUFACTURER='$(USB_MANUFACTURER)'
 FLAGS_USB_FIRST += -DUSB_PRODUCT='$(USB_PRODUCT)'
 
 USB_FLAGS_VID := $(call PARSE_BOARD,$(BOARD_TAG),build.usbvid)
@@ -284,21 +286,106 @@ USB_STACK := $(WORK_3b)
 
 FLAGS_USB_FIRST += $(USB_FLAGS_PID) $(USB_FLAGS_VID) $(USB_FLAGS_POWER) $(USB_STACK)
 
-USB_FLAGS += -DPICO_FLASH_SIZE_BYTES=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flash_total)
-USB_FLAGS += -DFS_START=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_start)
-USB_FLAGS += -DFS_END=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_end)
+# compiler.flashdefines =-DPICO_FLASH_SIZE_BYTES={build.flash_total} -DFS_START={build.fs_start} -DFS_END={build.fs_end} compiler.netdefines={build.libpicowdefs} -DLWIP_IGMP=1 -DLWIP_CHECKSUM_CTRL_PER_NETIF=1 {build.cyw43option}
+BUILD_FLASH_TOTAL = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flash_total)
+BUILD_FS_START = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_start)
+BUILD_FS_END = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_end)
 
-USB_FLAGS += @$(HARDWARE_PATH)/lib/platform_def.txt
-USB_FLAGS += @$(HARDWARE_PATH)/lib/$(BUILD_CHIP)/platform_def.txt
+BUILD_LIBPICOWDEFS = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.libpicowdefs)
+ifeq ($(BUILD_LIBPICOWDEFS),)
+    BUILD_LIBPICOWDEFS := $(call PARSE_FILE,build,libpicowdefs,$(PLATFORM_TXT))
+endif # BUILD_LIBPICOWDEFS
+
+BUILD_CYW43OPTION = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.cyw43option)
+ifeq ($(BUILD_CYW43OPTION),)
+    BUILD_CYW43OPTION := $(call PARSE_FILE,build,cyw43option,$(PLATFORM_TXT))
+endif # BUILD_CYW43OPTION
+
+WORK_4a = $(call PARSE_FILE,compiler,flashdefines,$(PLATFORM_TXT))
+WORK_4b = $(shell echo $(WORK_4a) | sed 's:{build.flash_total}:$(BUILD_FLASH_TOTAL):g')
+WORK_4c = $(shell echo $(WORK_4b) | sed 's:{build.fs_start}:$(BUILD_FS_START):g')
+WORK_4d = $(shell echo $(WORK_4c) | sed 's:{build.fs_end}:$(BUILD_FS_END):g')
+WORK_4e = $(shell echo $(WORK_4d) | sed 's:{build.libpicowdefs}:$(BUILD_LIBPICOWDEFS):g')
+WORK_4f = $(shell echo $(WORK_4e) | sed 's:{build.cyw43option}:$(BUILD_CYW43OPTION):g')
+COMPILER_FLASH_DEFINES = $(WORK_4f)
+# $(info >>> COMPILER_FLASH_DEFINES $(COMPILER_FLASH_DEFINES))
+
+# compiler.netdefines={build.libpicowdefs} -DLWIP_IGMP=1 -DLWIP_CHECKSUM_CTRL_PER_NETIF=1 {build.cyw43option
+WORK_5a = $(call PARSE_FILE,compiler,netdefines,$(PLATFORM_TXT))
+WORK_5b = $(shell echo $(WORK_5a) | sed 's:{build.libpicowdefs}:$(BUILD_LIBPICOWDEFS):g')
+WORK_5c = $(shell echo $(WORK_5b) | sed 's:{build.cyw43option}:$(BUILD_CYW43OPTION):g')
+COMPILER_NET_DEFINES = $(WORK_5c)
+# $(info >>> COMPILER_NET_DEFINES $(COMPILER_NET_DEFINES))
+
+# compiler.psramdefines={build.psram_cs} {build.psram_freq}
+BUILD_PSRAM_CS = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.psram_cs)
+ifeq ($(BUILD_PSRAM_CS),)
+    BUILD_PSRAM_CS := $(call PARSE_FILE,build.psram_cs,$(PLATFORM_TXT))
+endif # BUILD_PSRAM_CS
+
+BUILD_PSRAM_FREQ = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.psram_freq)
+ifeq ($(BUILD_PSRAM_FREQ),)
+    BUILD_PSRAM_FREQ := $(call PARSE_FILE,build.psram_freq,$(PLATFORM_TXT))
+endif # BUILD_PSRAM_FREQ
+
+WORK_6a = $(call PARSE_FILE,compiler,psramdefines,$(PLATFORM_TXT))
+WORK_6b = $(shell echo $(WORK_6a) | sed 's:{build.psram_cs}:$(BUILD_PSRAM_CS):g')
+WORK_6c = $(shell echo $(WORK_6b) | sed 's:{build.psram_freq}:$(BUILD_PSRAM_FREQ):g')
+COMPILER_PSRAM_DEFINES = $(WORK_6c)
+# $(info >>> COMPILER_PSRAM_DEFINES $(COMPILER_PSRAM_DEFINES))
+
+# compiler.sdfatdefines=-DFILE_COPY_CONSTRUCTOR_SELECT=FILE_COPY_CONSTRUCTOR_PUBLIC -DUSE_UTF8_LONG_NAMES=1 -DDISABLE_FS_H_WARNING=1
+WORK_7a = $(call PARSE_FILE,compiler,sdfatdefines,$(PLATFORM_TXT))
+COMPILER_SDFAT_DEFINES = $(WORK_7a)
+# $(info >>> COMPILER_SDFAT_DEFINES $(COMPILER_SDFAT_DEFINES))
+
+# compiler.usbdefines={build.usbstack_flags} {build.usbpid} {build.usbvid} {build.usbpwr} '-DUSB_MANUFACTURER={build.usb_manufacturer}' '-DUSB_PRODUCT={build.usb_product}'
+# WORK_8a = $(call PARSE_FILE,compiler,usbdefines,$(PLATFORM_TXT))
+# WORK_8b = $(shell echo $(WORK_8a) | sed 's:{build.usbstack_flags}:$(USB_STACK):g')
+# WORK_8c = $(shell echo $(WORK_8b) | sed 's:{build.usbpid}:$(USB_FLAGS_PID):g')
+# WORK_8d = $(shell echo $(WORK_8c) | sed 's:{build.usbvid}:$(USB_FLAGS_VID):g')
+# WORK_8e = $(shell echo $(WORK_8d) | sed 's:{build.usbpwr}:$(USB_FLAGS_PWR):g')
+# WORK_8f = $(shell echo $(WORK_8e) | sed 's:{build.usb_manufacturer}:$(USB_MANUFACTURER):g')
+# WORK_8g = $(shell echo $(WORK_8f) | sed 's:{build.usb_product}:$(USB_PRODUCT):g')
+# COMPILER_USB_DEFINES = $(WORK_8g)
+COMPILER_USB_DEFINES = $(USB_STACK) $(USB_FLAGS_PID) $(USB_FLAGS_VID) $(USB_FLAGS_PWR) -DUSB_MANUFACTURER='$(USB_MANUFACTURER)' -DUSB_PRODUCT='$(USB_PRODUCT)'
+
+# $(info >>> COMPILER_USB_DEFINES $(COMPILER_USB_DEFINES))
+
+# compiler.defines={build.os} {build.led} {compiler.flashdefines} {compiler.netdefines} {compiler.psramdefines} {compiler.sdfatdefines} {compiler.usbdefines} {build.variantdefines} -DARDUINO_VARIANT="{build.variant}" "@{runtime.platform.path}/lib/platform_def.txt" "@{runtime.platform.path}/lib/{build.chip}/platform_def.txt"
+WORK_9a = $(call PARSE_FILE,compiler,defines,$(PLATFORM_TXT))
+WORK_9b = $(shell echo $(WORK_9a) | sed 's:{build.os}:$(BUILD_OS):g')
+WORK_9c = $(shell echo $(WORK_9b) | sed 's:{build.led}:$(BUILD_LED):g')
+WORK_9d = $(shell echo $(WORK_9c) | sed 's:{compiler.flashdefines}:$(COMPILER_FLASH_DEFINES):g')
+WORK_9e = $(shell echo $(WORK_9d) | sed 's:{compiler.netdefines}:$(COMPILER_NET_DEFINES):g')
+WORK_9f = $(shell echo $(WORK_9e) | sed 's:{compiler.psramdefines}:$(COMPILER_PSRAM_DEFINES):g')
+WORK_9g = $(shell echo $(WORK_9f) | sed 's:{compiler.sdfatdefines}:$(COMPILER_SDFAT_DEFINES):g')
+WORK_9h = $(shell echo $(WORK_9g) | sed 's:{compiler.usbdefines}::g')
+WORK_9i = $(shell echo $(WORK_9h) | sed 's:{build.variantdefines}:$(BUILD_VARIANT_DEFINES):g')
+WORK_9j = $(shell echo $(WORK_9i) | sed 's:{build.variant}:$(VARIANT):g')
+WORK_9k = $(shell echo $(WORK_9j) | sed 's:{runtime.platform.path}:$(HARDWARE_PATH):g')
+WORK_9l = $(shell echo $(WORK_9k) | sed 's:{build.chip}:$(BUILD_CHIP):g')
+COMPILER_DEFINES = $(WORK_9l) $(COMPILER_USB_DEFINES)
+# $(info >>> COMPILER_DEFINES $(COMPILER_DEFINES))
+
+# USB_FLAGS += -DPICO_FLASH_SIZE_BYTES=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flash_total)
+# USB_FLAGS += -DFS_START=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_start)
+# USB_FLAGS += -DFS_END=$(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.fs_end)
+# 
+# USB_FLAGS += @$(HARDWARE_PATH)/lib/platform_def.txt
+# USB_FLAGS += @$(HARDWARE_PATH)/lib/$(BUILD_CHIP)/platform_def.txt
+USB_FLAGS += $(COMPILER_DEFINES)
+
+# $(error STOP)
 
 # Define menu.ipstack and menu.usbstack
 BUILD_WIFI = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.wificc)
-ifeq ($(USB_VENDOR),)
+ifeq ($(USB_MANUFACTURER),)
     BUILD_WIFI = $(call PARSE_FILE,$(BOARD_TAG),build,wificc)
-endif # USB_VENDOR
+endif # USB_MANUFACTURER
 
 # Define sdfatdefines
-FLAGS_SDFAT_DEFS = $(call PARSE_FILE,build,sdfatdefines,$(HARDWARE_PATH)/platform.txt)
+FLAGS_SDFAT_DEFS = $(call PARSE_FILE,build,sdfatdefines,$(PLATFORM_TXT))
 # $(info >>> FLAGS_SDFAT_DEFS $(FLAGS_SDFAT_DEFS))
 
 # USB_FLAGS += $(FLAGS_W_DEFS)
@@ -335,34 +422,37 @@ TARGET_HEXBIN_1 = $(TARGET_UF2)
 
 FLAG_STACK = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flags.stackprotect)
 ifeq ($(FLAG_STACK),)
-    FLAG_STACK := $(call PARSE_FILE,build,flags.stackprotect,$(HARDWARE_PATH)/platform.txt)
+    FLAG_STACK := $(call PARSE_FILE,build,flags.stackprotect,$(PLATFORM_TXT))
 endif # FLAG_STACK
 
 FLAG_EXCEPTION = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flags.exceptions)
 FLAG_EXCEPTION += $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.flags.libstdcpp)
 ifeq ($(FLAG_EXCEPTION),)
-    FLAG_EXCEPTION := $(call PARSE_FILE,build,flags.exceptions,$(HARDWARE_PATH)/platform.txt)
-    FLAG_EXCEPTION += $(call PARSE_FILE,build,flags.libstdcpp,$(HARDWARE_PATH)/platform.txt)
+    FLAG_EXCEPTION := $(call PARSE_FILE,build,flags.exceptions,$(PLATFORM_TXT))
+    FLAG_EXCEPTION += $(call PARSE_FILE,build,flags.libstdcpp,$(PLATFORM_TXT))
 endif # FLAG_EXCEPTION
 
 FLAGS_W_DEFS = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.libpicowdefs)
 ifeq ($(FLAGS_W_DEFS),)
-    FLAGS_W_DEFS := $(call PARSE_FILE,build,libpicowdefs,$(HARDWARE_PATH)/platform.txt)
+    FLAGS_W_DEFS := $(call PARSE_FILE,build,libpicowdefs,$(PLATFORM_TXT))
 endif # FLAGS_W_DEFS
 
 FLAGS_W_LIB = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.libpicow)
 ifeq ($(FLAGS_W_LIB),)
-    FLAGS_W_LIB := $(call PARSE_FILE,build,libpicow,$(HARDWARE_PATH)/platform.txt)
+    FLAGS_W_LIB := $(call PARSE_FILE,build,libpicow,$(PLATFORM_TXT))
 endif # FLAGS_W_LIB
 
-FLAG_CMSIS := $(call PARSE_FILE,build,flags.cmsis,$(HARDWARE_PATH)/platform.txt)
+FLAG_CMSIS := $(call PARSE_FILE,build,flags.cmsis,$(PLATFORM_TXT))
 
-rp3000a = $(call PARSE_FILE,compiler,netdefines,$(HARDWARE_PATH)/platform.txt)
-FLAGS_NET = $(shell echo $(rp3000a) | sed 's:{build.libpicowdefs}:$(FLAGS_W_DEFS):g')
+# rp3000a = $(call PARSE_FILE,compiler,netdefines,$(PLATFORM_TXT))
+# rp3000b = $(shell echo $(rp3000a) | sed 's:{build.libpicowdefs}:$(FLAGS_W_DEFS):g')
+# rp3000c = $(shell echo $(rp3000b) | sed 's:{build.cyw43option}:$(FLAGS_W_LIB):g')
+# 
+# FLAGS_NET = $(rp3000c)
 
 FLAG_ESP_WIFI_TYPE = $(call SEARCH_FOR,$(BOARD_OPTION_TAGS_LIST),build.espwifitype)
 ifeq ($(FLAG_ESP_WIFI_TYPE),)
-    FLAG_ESP_WIFI_TYPE := $(call PARSE_FILE,build,espwifitype,$(HARDWARE_PATH)/platform.txt)
+    FLAG_ESP_WIFI_TYPE := $(call PARSE_FILE,build,espwifitype,$(PLATFORM_TXT))
 endif # FLAGS_W_LIB
 
 # Flahs for simplesub
@@ -408,6 +498,8 @@ FLAGS_ALL += $(FLAGS_MORE) -MMD
 
 FLAGS_ALL += $(FLAGS_NET)
 
+# $(info >>> FLAGS_ALL $(FLAGS_ALL))
+
 # Specific FLAGS_C for gcc only
 # gcc uses FLAGS_ALL and FLAGS_C
 #
@@ -418,6 +510,9 @@ FLAGS_C += @$(HARDWARE_PATH)/lib/$(BUILD_CHIP)/platform_inc.txt
 FLAGS_C += @$(HARDWARE_PATH)/lib/core_inc.txt
 FLAGS_C += $(addprefix -I, $(INCLUDE_PATH))
 FLAGS_C += $(FLAG_ESP_WIFI_TYPE)
+
+# $(info >>> FLAGS_C $(FLAGS_C))
+# $(error STOP)
 
 # Specific FLAGS_CPP for g++ only
 # g++ uses FLAGS_ALL and FLAGS_CPP
@@ -442,19 +537,21 @@ FLAGS_D += $(call PARSE_BOARD,$(BOARD_TAG),build.led)
 # Specific FLAGS_LD for linker only
 # linker uses FLAGS_ALL and FLAGS_LD
 #
-rp2200a = $(call PARSE_FILE,compiler,wrap,$(HARDWARE_PATH)/platform.txt)
+rp2200a = $(call PARSE_FILE,compiler,wrap,$(PLATFORM_TXT))
 rp2200b = $(shell echo $(rp2200a) | sed 's:{runtime.platform.path}:$(HARDWARE_PATH):g')
 rp2200c = $(shell echo $(rp2200b) | sed 's:{build.chip}:$(BUILD_CHIP):g')
 BUILD_WRAP = $(rp2200c)
 
+# compiler.ldflags={compiler.wrap} -Wl,--cref -Wl,--check-sections -Wl,--gc-sections -Wl,--unresolved-symbols=report-all -Wl,--warn-common "@{runtime.platform.path}/lib/platform_undefined.txt
 # rp2100a = $(call PARSE_BOARD,$(BOARD_TAG),compiler.ldflags)
-rp2100a = $(call PARSE_FILE,compiler,ldflags,$(HARDWARE_PATH)/platform.txt)
+rp2100a = $(call PARSE_FILE,compiler,ldflags,$(PLATFORM_TXT))
 rp2100b = $(shell echo $(rp2100a) | sed 's:{compiler.wrap}:$(BUILD_WRAP):g')
+rp2100c += $(shell echo $(rp2100b) | sed 's:{runtime.platform.path}:$(HARDWARE_PATH):g')
 
 # $(info >>> rp2100a $(rp2100a))
 # $(info >>> rp2100b $(rp2100b))
 
-FLAGS_LD = $(rp2100b)
+FLAGS_LD = $(rp2100c)
 FLAGS_LD += $(BUILD_OPTIONS)
 FLAGS_LD += -u _printf_float -u _scanf_float
 FLAGS_LD += @$(HARDWARE_PATH)/lib/$(BUILD_CHIP)/platform_wrap.txt
