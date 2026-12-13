@@ -27,8 +27,10 @@
 
 /* Base styling for the logo container */
 .md-header__button.md-logo img {
-    width: 32px;    /* Ajustez selon la largeur réelle de votre logo */
-    height: 32px;    /* Ajustez selon la hauteur réelle de votre logo */
+    width: 32px;
+    /* Ajustez selon la largeur réelle de votre logo */
+    height: 32px;
+    /* Ajustez selon la hauteur réelle de votre logo */
     padding: 0;
     display: inline-block;
     vertical-align: middle;
@@ -77,6 +79,11 @@
 }
 */
 
+/* Selected section */
+.md-tabs__list .md-tabs__item--active {
+    border-bottom: .1rem solid var(--md-accent-fg-color);
+}
+
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3 {
@@ -88,7 +95,7 @@
     text-align: center;
     width: 90%;
     margin: auto;
-} 
+}
 
 .md-typeset__table {
     width: 100%;
@@ -114,13 +121,11 @@ table {
 }
 
 .box80 {
-    width:80% !important;
-    margin:auto !important;
+    width: 80% !important;
+    margin: auto !important;
 }
 
 .box60 {
-    width:60% !important;
-    margin:auto !important;
+    width: 60% !important;
+    margin: auto !important;
 }
-
-
